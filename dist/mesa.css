@@ -253,3 +253,15 @@ dialog::backdrop{background:light-dark(#1c223099,#000000b3)}
 .mc-sort{display:flex;align-items:center;gap:8px;padding:0 16px 10px;font-size:14px}
 .mc-sort label{color:var(--ink-soft);font-weight:400;white-space:nowrap}
 .mc-sort select{width:auto;padding:5px 8px;font-weight:700}
+
+/* Técnico que usa la demo y vista "Mis casos" */
+.mc-me{display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--ink-soft);font-size:14px;font-weight:400;white-space:nowrap}
+.mc-me select{width:auto;padding:7px 8px;color:var(--ink);font-weight:700}
+.mc-top .mc-me+.mc-action{margin-left:0}
+.mc-take{margin:6px 0 0}
+.mc-link{padding:2px 0;border:0;background:none;color:var(--pen);font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.mc-link:hover{text-decoration-thickness:2px}
+@media (max-width:575px){
+  .mc-me{order:4;width:100%;margin-left:0}
+  .mc-me select{flex:1}
+}

@@ -15,6 +15,7 @@ Prueba también con una ventana estrecha para ver la versión móvil, y con el m
 - Búsqueda por asunto o número y filtros por estado y prioridad. Los filtros activos se ven como etiquetas que se pueden quitar.
 - Creación de incidencias, notas técnicas y cambios de estado, con contador de caracteres en cada campo de texto.
 - Asignación de técnicos: cada caso tiene un responsable que se elige al crearlo o desde su detalle, y se puede filtrar la bandeja por responsable.
+- Vista "Mis casos": eliges quién eres en "Trabajas como" y ves los casos abiertos que tienes asignados, ordenados por urgencia. Desde cualquier caso puedes asignártelo con "Asignármela". La elección se recuerda en ese navegador.
 - Plazos de atención que avisan cuando un caso está vencido o vence en menos de una hora.
 - Historial de cada caso con la hora de cada paso.
 - Guardado local y restablecimiento de los datos de ejemplo.
