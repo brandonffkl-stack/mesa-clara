@@ -5,18 +5,21 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Demo interactiva de soporte TI. Revisa, documenta y resuelve incidencias de Microsoft 365.">
   <title>Mesa Clara · Mesa de servicio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Display:wght@700;800&display=swap">
   <link rel="stylesheet" href="mesa.css">
   <script defer src="mesa.js"></script>
 </head>
 <body id="mc-inbox-preview">
   <header class="mc-top" id="inicio">
-    <a class="mc-brand" href="#inicio"><span class="mc-mark" aria-hidden="true">≋</span>Mesa Clara</a>
-    <span class="mc-demo">Mesa de servicio · Datos de ejemplo</span>
+    <a class="mc-brand" href="#inicio"><span class="mc-mark" aria-hidden="true"></span>Mesa Clara</a>
+    <span class="mc-demo">Datos de ejemplo</span>
     <button type="button" id="new-ticket" class="mc-action">Nueva incidencia</button>
   </header>
   <div class="mc-layout">
     <nav class="mc-nav" aria-label="Vistas de la bandeja">
-      <span class="mc-nav-label">Soporte TI</span>
+      <span class="mc-nav-label">Soporte Microsoft 365</span>
       <button type="button" data-view="open" aria-pressed="true">Abiertas <span id="open-count">0</span></button>
       <button type="button" data-view="closed" aria-pressed="false">Resueltas <span id="closed-count">0</span></button>
       <button type="button" data-view="activity" aria-pressed="false">Actividad</button>

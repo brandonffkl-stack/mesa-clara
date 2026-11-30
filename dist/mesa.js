@@ -44,6 +44,7 @@ let selected = 106;
 let view = "open";
 let feedback = "";
 let mobileDetail = false;
+let justResolved = null;
 const isMobile = () => window.matchMedia("(max-width: 575px)").matches;
 const filterLabels = {"status-filter":"Estado", "priority-filter":"Prioridad"};
 
@@ -149,9 +150,11 @@ function render(detailUnchanged = false) {
     button.type = "button";
     button.id = "ticket-" + ticket.id;
     button.setAttribute("aria-pressed", String(ticket.id === selected));
+    button.dataset.priority = ticket.state === "Resuelta" ? "Cerrada" : ticket.priority;
     const meta = append(button, "span", undefined, "mc-ticket-meta");
-    append(meta, "span", "#" + ticket.id + " · " + ticket.category);
-    if (ticket.priority === "Alta" && ticket.state !== "Resuelta") append(meta, "span", "Prioridad alta", "mc-priority");
+    append(meta, "span", "N.º " + ticket.id, "mc-ticket-id");
+    append(meta, "span", ticket.category);
+    if (ticket.state !== "Resuelta") append(meta, "span", "Prioridad " + ticket.priority.toLocaleLowerCase("es"), "mc-priority");
     append(button, "span", ticket.title, "mc-ticket-title");
     const foot = append(button, "span", undefined, "mc-ticket-foot");
     append(foot, "span", labels[ticket.state]);
@@ -173,9 +176,15 @@ function render(detailUnchanged = false) {
   const totals = $("category-totals");
   activity.replaceChildren();
   totals.replaceChildren();
-  for (const entry of data.activity.slice(0, 4)) append(activity, "li", entry.title + " · " + entry.detail);
+  for (const entry of data.activity.slice(0, 6)) {
+    const row = append(activity, "li");
+    append(row, "strong", entry.title);
+    append(row, "span", entry.detail);
+  }
   for (const category of categories) {
-    append(totals, "li", category + " · " + data.tickets.filter(ticket => ticket.category === category).length);
+    const row = append(totals, "li");
+    append(row, "span", category);
+    append(row, "b", String(data.tickets.filter(ticket => ticket.category === category).length));
   }
 }
 
@@ -198,15 +207,20 @@ function renderDetail(ticket) {
     render();
     $("ticket-" + ticket.id)?.focus();
   });
+  const page = append(detail, "article", undefined, "mc-sheet");
   const sample = sampleCases[ticket.id] ?? {};
-  const context = append(detail, "div", undefined, "mc-context");
-  append(context, "span", "#" + ticket.id + " · " + ticket.category);
-  append(context, "span", labels[ticket.state], "mc-status");
-  const heading = append(detail, "h2", ticket.title);
+  const stub = append(page, "div", undefined, "mc-stub");
+  const stamp = append(stub, "p", undefined, "mc-stamp");
+  append(stamp, "span", "N.º ");
+  append(stamp, "b", String(ticket.id));
+  const context = append(stub, "div", undefined, "mc-context");
+  append(context, "span", ticket.category, "mc-category");
+  append(context, "span", labels[ticket.state], "mc-status").dataset.state = ticket.state;
+  const heading = append(page, "h2", ticket.title);
   heading.id = "ticket-heading";
   heading.tabIndex = -1;
-  if (feedback) append(detail, "p", feedback, "mc-feedback");
-  const properties = append(detail, "dl", undefined, "mc-properties");
+  if (feedback) append(page, "p", feedback, "mc-feedback");
+  const properties = append(page, "dl", undefined, "mc-properties");
   for (const [label, value] of [
     ["Responsable", sample.owner ?? "Por asignar"],
     ["Prioridad", ticket.priority],
@@ -216,8 +230,8 @@ function renderDetail(ticket) {
     append(group, "dt", label);
     append(group, "dd", value);
   }
-  append(detail, "h3", "Historial del caso");
-  const log = append(detail, "ol", undefined, "mc-log");
+  append(page, "h3", "Historial del caso");
+  const log = append(page, "ol", undefined, "mc-log");
   const history = [["Reporte recibido", ticket.report ?? sample.report ?? "", sample.reportedAt]];
   if (ticket.notes) history.push(["Revisión registrada", ticket.notes, sample.checkedAt]);
   if (Array.isArray(ticket.history)) {
@@ -226,17 +240,21 @@ function renderDetail(ticket) {
   }
   for (const [label, content, time] of history) {
     const step = append(log, "li");
-    append(step, "span", label + (time ? " · " + time : ""));
+    append(step, "span", label + (time ? " a las " + time : ""));
     if (content) append(step, "p", content);
   }
 
   if (ticket.state === "Resuelta") {
-    const reopen = append(detail, "button", "Reabrir incidencia", "mc-quiet");
+    const seal = append(page, "span", "Resuelta", "mc-seal");
+    seal.setAttribute("aria-hidden", "true");
+    if (justResolved === ticket.id) seal.classList.add("is-new");
+    justResolved = null;
+    const reopen = append(page, "button", "Reabrir incidencia", "mc-quiet");
     reopen.type = "button";
     reopen.addEventListener("click", () => updateTicket(ticket, "En proceso", ""));
     return;
   }
-  const form = append(detail, "form", undefined, "mc-update");
+  const form = append(page, "form", undefined, "mc-update");
   const noteLabel = append(form, "label", "Nota técnica");
   const note = append(noteLabel, "textarea");
   note.placeholder = "¿Qué cambiaste y cómo lo comprobaste?";
@@ -289,8 +307,11 @@ function updateTicket(ticket, nextState, note) {
   if (!Array.isArray(ticket.history)) ticket.history = [];
   ticket.history.push({label, text:note, time:stateTime.format(new Date())});
   ticket.state = nextState;
-  recordActivity(label + " · #" + ticket.id, ticket);
-  save(changed ? "Estado actualizado a " + labels[nextState].toLocaleLowerCase("es") + "." : "Nota guardada en el historial.");
+  justResolved = nextState === "Resuelta" ? ticket.id : null;
+  recordActivity(!changed ? "Nota añadida a #" + ticket.id
+    : nextState === "Resuelta" ? "Se resolvió la incidencia #" + ticket.id
+    : "La incidencia #" + ticket.id + " pasó a " + labels[nextState].toLocaleLowerCase("es"), ticket);
+  save(!changed ? "Nota guardada en el historial." : nextState === "Resuelta" ? "Incidencia resuelta." : "Estado actualizado a " + labels[nextState].toLocaleLowerCase("es") + ".");
   reveal(ticket);
 }
 
