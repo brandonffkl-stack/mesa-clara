@@ -19,29 +19,30 @@
       <span class="mc-nav-label">Soporte TI</span>
       <button type="button" data-view="open" aria-pressed="true">Abiertas <span id="open-count">0</span></button>
       <button type="button" data-view="closed" aria-pressed="false">Resueltas <span id="closed-count">0</span></button>
-      <a href="#actividad" class="mc-nav-link">Actividad</a>
+      <button type="button" data-view="activity" aria-pressed="false">Actividad</button>
     </nav>
     <section class="mc-inbox" aria-labelledby="mc-inbox-heading">
       <div class="mc-list-head"><h1 id="mc-inbox-heading">Incidencias abiertas</h1><span class="mc-secondary" id="count-label"></span></div>
       <div class="mc-filters">
         <input id="query" type="search" aria-label="Buscar incidencias" placeholder="Buscar asunto o número">
         <details id="filters">
-          <summary>Filtros</summary>
+          <summary>Filtros<span id="filter-count" class="mc-filter-count" hidden></span></summary>
           <div class="mc-filter-fields">
             <label>Estado<select id="status-filter"><option value="">Todos</option><option>Nueva</option><option value="En proceso">En diagnóstico</option><option>Resuelta</option></select></label>
             <label>Prioridad<select id="priority-filter"><option value="">Todas</option><option>Alta</option><option>Media</option><option>Baja</option></select></label>
           </div>
         </details>
+        <div id="active-filters" class="mc-chips" aria-label="Filtros activos" hidden></div>
       </div>
       <div id="tickets"></div>
     </section>
     <main class="mc-detail" aria-label="Detalle de la incidencia" id="detail"></main>
+    <section class="mc-activity" id="activity-view" aria-labelledby="activity-heading" hidden>
+      <h1 id="activity-heading">Actividad</h1>
+      <div class="mc-overview"><section><h2>Actividad reciente</h2><ul id="recent-activity"></ul></section><section><h2>Incidencias por categoría</h2><ul id="category-totals"></ul></section></div>
+    </section>
   </div>
   <footer class="mc-footer">
-    <details id="actividad">
-      <summary>Actividad y categorías</summary>
-      <div class="mc-overview"><section><h2>Actividad reciente</h2><ul id="recent-activity"></ul></section><section><h2>Incidencias por categoría</h2><ul id="category-totals"></ul></section></div>
-    </details>
     <div class="mc-footer-row"><span>Los cambios se guardan en este navegador.</span><button type="button" class="mc-quiet" id="reset">Restablecer demo</button></div>
   </footer>
   <dialog id="new-dialog" aria-labelledby="new-heading">
