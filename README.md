@@ -10,7 +10,8 @@ Prueba también con una ventana estrecha para ver la versión móvil, y con el m
 
 ## Funciones
 
-- Bandejas de incidencias abiertas y resueltas, y una vista de actividad con los últimos movimientos y el recuento por categoría.
+- Bandejas de incidencias abiertas y resueltas.
+- Panel de la mesa con casos abiertos, plazos vencidos, tiempo medio de resolución y casos resueltos; casos abiertos por técnico, incidencias por categoría y actividad reciente.
 - Búsqueda por asunto o número y filtros por estado y prioridad. Los filtros activos se ven como etiquetas que se pueden quitar.
 - Creación de incidencias, notas técnicas y cambios de estado, con contador de caracteres en cada campo de texto.
 - Plazos de atención que avisan cuando un caso está vencido o vence en menos de una hora.

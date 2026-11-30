@@ -31,12 +31,12 @@ function load() {
 let data = load();
 
 const sampleCases = {
-  106: {owner:"Soporte L2", due:-20, reportedAt:"09:12", checkedAt:"09:45", report:"Tras la migración, el buzón abre en la web. Outlook de escritorio no recibe mensajes nuevos."},
-  105: {owner:"Soporte L1", due:240, reportedAt:"10:22", checkedAt:"10:30", report:"Teams solicita iniciar sesión en medio de las reuniones."},
-  104: {owner:"Soporte L1", due:1500, reportedAt:"08:20", checkedAt:"08:45", report:"Dos personas del equipo no pueden abrir la carpeta compartida."},
-  103: {owner:"Soporte L1", reportedAt:"08:05", checkedAt:"08:30", report:"El total semanal mostraba un error al añadir nuevas filas."},
-  102: {owner:"Soporte L2", due:35},
-  101: {owner:"Soporte L1"}
+  106: {owner:"Soporte L2", created:-190, due:-20, reportedAt:"09:12", checkedAt:"09:45", report:"Tras la migración, el buzón abre en la web. Outlook de escritorio no recibe mensajes nuevos."},
+  105: {owner:"Soporte L1", created:-150, due:240, reportedAt:"10:22", checkedAt:"10:30", report:"Teams solicita iniciar sesión en medio de las reuniones."},
+  104: {owner:"Soporte L1", created:-1300, due:1500, reportedAt:"08:20", checkedAt:"08:45", report:"Dos personas del equipo no pueden abrir la carpeta compartida."},
+  103: {owner:"Soporte L1", created:-1500, resolved:-1320, reportedAt:"08:05", checkedAt:"08:30", report:"El total semanal mostraba un error al añadir nuevas filas."},
+  102: {owner:"Soporte L2", created:-60, due:35},
+  101: {owner:"Soporte L1", created:-2900, resolved:-2800}
 };
 const labels = {"Nueva":"Nueva", "En proceso":"En diagnóstico", "Resuelta":"Resuelta"};
 const stateTime = new Intl.DateTimeFormat("es", {hour:"2-digit", minute:"2-digit"});
@@ -45,10 +45,10 @@ const weekday = new Intl.DateTimeFormat("es", {weekday:"long"});
 const loadedAt = Date.now();
 
 function duration(minutes) {
-  if (minutes < 60) return minutes + " min";
+  if (minutes < 60) return minutes + "\u00a0min";
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return hours + " h" + (rest ? " " + rest + " min" : "");
+  return hours + "\u00a0h" + (rest ? " " + rest + "\u00a0min" : "");
 }
 
 function dueInfo(ticket) {
@@ -62,6 +62,78 @@ function dueInfo(ticket) {
   const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - today.setHours(0, 0, 0, 0)) / 86400000);
   const day = days === 0 ? "Hoy" : days === 1 ? "Mañana" : weekday.format(at).replace(/^./, letter => letter.toUpperCase());
   return {text:day + ", " + stateTime.format(at), urgency:"ok"};
+}
+
+function timesOf(ticket) {
+  const sample = sampleCases[ticket.id] ?? {};
+  const created = ticket.createdAt ?? (sample.created === undefined ? null : loadedAt + sample.created * 60000);
+  const resolved = ticket.state !== "Resuelta" ? null
+    : ticket.resolvedAt ?? (sample.resolved === undefined ? null : loadedAt + sample.resolved * 60000);
+  return {created, resolved};
+}
+
+function renderBars(list, rows, detail) {
+  list.replaceChildren();
+  const max = Math.max(1, ...rows.map(row => row.value));
+  for (const row of rows) {
+    const item = append(list, "li", undefined, "mc-bar-row");
+    item.tabIndex = 0;
+    item.setAttribute("aria-label", row.label + ": " + row.value + (row.note ? ". " + row.note : ""));
+    append(item, "span", row.label, "mc-bar-label");
+    const track = append(item, "span", undefined, "mc-bar-track");
+    const bar = append(track, "span", undefined, "mc-bar");
+    bar.style.width = (row.value / max * 100) + "%";
+    append(item, "b", String(row.value), "mc-bar-value");
+    if (row.note) append(item, "span", row.note, "mc-tip").setAttribute("aria-hidden", "true");
+  }
+  if (!rows.length) append(list, "li", detail, "mc-secondary");
+}
+
+function renderPanel() {
+  const open = data.tickets.filter(ticket => ticket.state !== "Resuelta");
+  const resolved = data.tickets.filter(ticket => ticket.state === "Resuelta");
+  const urgency = open.map(ticket => dueInfo(ticket)?.urgency);
+  const overdue = urgency.filter(value => value === "overdue").length;
+  const soon = urgency.filter(value => value === "soon").length;
+  const durations = resolved.map(timesOf).filter(time => time.created && time.resolved && time.resolved > time.created)
+    .map(time => Math.round((time.resolved - time.created) / 60000));
+  const average = durations.length ? Math.round(durations.reduce((sum, value) => sum + value, 0) / durations.length) : null;
+
+  const kpis = $("kpis");
+  kpis.replaceChildren();
+  for (const [label, value, note, status] of [
+    ["Casos abiertos", String(open.length), soon ? soon + (soon === 1 ? " vence" : " vencen") + " en menos de 1\u00a0h" : "Ninguno vence en la próxima hora"],
+    ["Plazos vencidos", String(overdue), overdue ? "Atiéndelos primero" : "Todo dentro de plazo", overdue ? "overdue" : ""],
+    ["Tiempo medio de resolución", average === null ? "Sin datos" : duration(average), durations.length === 1 ? "Según 1 caso resuelto" : "Según " + durations.length + " casos resueltos"],
+    ["Casos resueltos", String(resolved.length), "De " + data.tickets.length + " en total"]
+  ]) {
+    const tile = append(kpis, "div", undefined, "mc-kpi");
+    if (status) tile.dataset.status = status;
+    append(tile, "dt", label);
+    append(tile, "dd", value, "mc-kpi-value");
+    append(tile, "dd", note, "mc-kpi-note");
+  }
+
+  const owners = new Map();
+  for (const ticket of open) {
+    const owner = sampleCases[ticket.id]?.owner ?? "Por asignar";
+    const entry = owners.get(owner) ?? {value:0, overdue:0, high:0};
+    entry.value++;
+    if (dueInfo(ticket)?.urgency === "overdue") entry.overdue++;
+    if (ticket.priority === "Alta") entry.high++;
+    owners.set(owner, entry);
+  }
+  const ownerRows = [...owners].map(([label, entry]) => ({label, value:entry.value,
+    note:[entry.high && entry.high + " de prioridad alta", entry.overdue && entry.overdue + (entry.overdue === 1 ? " vencido" : " vencidos")].filter(Boolean).join(", ")}))
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, "es"));
+  renderBars($("owner-totals"), ownerRows, "No hay casos abiertos.");
+
+  const categoryRows = categories.map(category => {
+    const tickets = data.tickets.filter(ticket => ticket.category === category);
+    const openCount = tickets.filter(ticket => ticket.state !== "Resuelta").length;
+    return {label:category, value:tickets.length, note:openCount + (openCount === 1 ? " abierto" : " abiertos") + ", " + (tickets.length - openCount) + (tickets.length - openCount === 1 ? " resuelto" : " resueltos")};
+  }).sort((a, b) => b.value - a.value || categories.indexOf(a.label) - categories.indexOf(b.label));
+  renderBars($("category-totals"), categoryRows, "No hay incidencias.");
 }
 
 function appendDue(parent, tag, info) {
@@ -220,19 +292,13 @@ function render(detailUnchanged = false) {
   }
   if (!detailUnchanged || !sameTicket) renderDetail(item);
   const activity = $("recent-activity");
-  const totals = $("category-totals");
   activity.replaceChildren();
-  totals.replaceChildren();
   for (const entry of data.activity.slice(0, 6)) {
     const row = append(activity, "li");
     append(row, "strong", entry.title);
     append(row, "span", entry.detail);
   }
-  for (const category of categories) {
-    const row = append(totals, "li");
-    append(row, "span", category);
-    append(row, "b", String(data.tickets.filter(ticket => ticket.category === category).length));
-  }
+  if (activityView) renderPanel();
 }
 
 function renderDetail(ticket) {
@@ -356,6 +422,8 @@ function updateTicket(ticket, nextState, note) {
   if (!Array.isArray(ticket.history)) ticket.history = [];
   ticket.history.push({label, text:note, time:stateTime.format(new Date())});
   ticket.state = nextState;
+  if (nextState === "Resuelta") ticket.resolvedAt = Date.now();
+  else delete ticket.resolvedAt;
   justResolved = nextState === "Resuelta" ? ticket.id : null;
   recordActivity(!changed ? "Nota añadida a #" + ticket.id
     : nextState === "Resuelta" ? "Se resolvió la incidencia #" + ticket.id
@@ -402,7 +470,7 @@ $("new-form").addEventListener("submit", event => {
   const ticket = {
     id: data.tickets.reduce((max, entry) => Math.max(max, entry.id), 100) + 1,
     title, category:$("category").value, priority:$("priority").value,
-    state:"Nueva", report:$("report").value.trim(), notes:"", history:[]
+    state:"Nueva", report:$("report").value.trim(), notes:"", history:[], createdAt:Date.now()
   };
   data.tickets.unshift(ticket);
   recordActivity("Se creó la incidencia #" + ticket.id, ticket);
