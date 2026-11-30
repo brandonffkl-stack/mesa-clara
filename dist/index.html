@@ -22,7 +22,7 @@
       <span class="mc-nav-label">Soporte Microsoft 365</span>
       <button type="button" data-view="open" aria-pressed="true">Abiertas <span id="open-count">0</span></button>
       <button type="button" data-view="closed" aria-pressed="false">Resueltas <span id="closed-count">0</span></button>
-      <button type="button" data-view="activity" aria-pressed="false">Actividad</button>
+      <button type="button" data-view="activity" aria-pressed="false">Panel</button>
     </nav>
     <section class="mc-inbox" aria-labelledby="mc-inbox-heading">
       <div class="mc-list-head"><h1 id="mc-inbox-heading">Incidencias abiertas</h1><span class="mc-secondary" id="count-label"></span></div>
@@ -41,8 +41,13 @@
     </section>
     <main class="mc-detail" aria-label="Detalle de la incidencia" id="detail"></main>
     <section class="mc-activity" id="activity-view" aria-labelledby="activity-heading" hidden>
-      <h1 id="activity-heading">Actividad</h1>
-      <div class="mc-overview"><section><h2>Actividad reciente</h2><ul id="recent-activity"></ul></section><section><h2>Incidencias por categoría</h2><ul id="category-totals"></ul></section></div>
+      <h1 id="activity-heading">Panel de la mesa</h1>
+      <dl class="mc-kpis" id="kpis"></dl>
+      <div class="mc-overview">
+        <section aria-labelledby="owners-heading"><h2 id="owners-heading">Casos abiertos por técnico</h2><ul class="mc-bars" id="owner-totals"></ul></section>
+        <section aria-labelledby="categories-heading"><h2 id="categories-heading">Incidencias por categoría</h2><ul class="mc-bars" id="category-totals"></ul></section>
+        <section class="mc-wide" aria-labelledby="recent-heading"><h2 id="recent-heading">Actividad reciente</h2><ul id="recent-activity"></ul></section>
+      </div>
     </section>
   </div>
   <footer class="mc-footer">
