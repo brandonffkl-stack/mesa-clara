@@ -31,18 +31,108 @@ function load() {
 let data = load();
 
 const sampleCases = {
-  106: {owner:"Soporte L2", deadline:"Hoy, 11:00", reportedAt:"09:12", checkedAt:"09:45", report:"Tras la migración, el buzón abre en la web. Outlook de escritorio no recibe mensajes nuevos."},
-  105: {owner:"Soporte L1", deadline:"Hoy, 15:30", reportedAt:"10:22", checkedAt:"10:30", report:"Teams solicita iniciar sesión en medio de las reuniones."},
-  104: {owner:"Soporte L1", deadline:"Mañana, 10:00", reportedAt:"08:20", checkedAt:"08:45", report:"Dos personas del equipo no pueden abrir la carpeta compartida."},
+  106: {owner:"Soporte L2", due:-20, reportedAt:"09:12", checkedAt:"09:45", report:"Tras la migración, el buzón abre en la web. Outlook de escritorio no recibe mensajes nuevos."},
+  105: {owner:"Soporte L1", due:240, reportedAt:"10:22", checkedAt:"10:30", report:"Teams solicita iniciar sesión en medio de las reuniones."},
+  104: {owner:"Soporte L1", due:1500, reportedAt:"08:20", checkedAt:"08:45", report:"Dos personas del equipo no pueden abrir la carpeta compartida."},
   103: {owner:"Soporte L1", reportedAt:"08:05", checkedAt:"08:30", report:"El total semanal mostraba un error al añadir nuevas filas."},
-  102: {owner:"Soporte L2", deadline:"Hoy, 12:00"},
+  102: {owner:"Soporte L2", due:35},
   101: {owner:"Soporte L1"}
 };
 const labels = {"Nueva":"Nueva", "En proceso":"En diagnóstico", "Resuelta":"Resuelta"};
 const stateTime = new Intl.DateTimeFormat("es", {hour:"2-digit", minute:"2-digit"});
+const weekday = new Intl.DateTimeFormat("es", {weekday:"long"});
+// Los plazos de ejemplo se cuentan desde que se abre la demo, en minutos.
+const loadedAt = Date.now();
+
+function duration(minutes) {
+  if (minutes < 60) return minutes + " min";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours + " h" + (rest ? " " + rest + " min" : "");
+}
+
+function dueInfo(ticket) {
+  const due = sampleCases[ticket.id]?.due;
+  if (ticket.state === "Resuelta" || due === undefined) return null;
+  const at = new Date(loadedAt + due * 60000);
+  const minutes = Math.round((at - Date.now()) / 60000);
+  if (minutes < 0) return {text:"Vencido hace " + duration(-minutes), urgency:"overdue"};
+  if (minutes <= 60) return {text:"Vence en " + duration(minutes), urgency:"soon"};
+  const today = new Date();
+  const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - today.setHours(0, 0, 0, 0)) / 86400000);
+  const day = days === 0 ? "Hoy" : days === 1 ? "Mañana" : weekday.format(at).replace(/^./, letter => letter.toUpperCase());
+  return {text:day + ", " + stateTime.format(at), urgency:"ok"};
+}
+
+function appendDue(parent, tag, info) {
+  const node = append(parent, tag, info.text, "mc-due");
+  node.dataset.urgency = info.urgency;
+  return node;
+}
+
+function addCounter(field) {
+  const counter = document.createElement("span");
+  counter.className = "mc-count";
+  counter.setAttribute("aria-hidden", "true");
+  field.after(counter);
+  const update = () => {
+    const left = field.maxLength - field.value.length;
+    counter.textContent = field.value.length + "/" + field.maxLength;
+    counter.classList.toggle("is-near", left <= Math.max(10, field.maxLength * 0.1));
+    if (left === 0) $("announcement").textContent = "Llegaste al límite de " + field.maxLength + " caracteres.";
+  };
+  field.addEventListener("input", update);
+  update();
+  return update;
+}
 let selected = 106;
 let view = "open";
 let feedback = "";
+let mobileDetail = false;
+let justResolved = null;
+const isMobile = () => window.matchMedia("(max-width: 575px)").matches;
+const filterLabels = {"status-filter":"Estado", "priority-filter":"Prioridad"};
+
+function hasFilters() {
+  return Boolean($("query").value.trim() || $("status-filter").value || $("priority-filter").value);
+}
+
+function clearFilters() {
+  $("query").value = $("status-filter").value = $("priority-filter").value = "";
+  render();
+  $("query").focus();
+}
+
+function clearButton(parent) {
+  const button = append(parent, "button", "Quitar búsqueda y filtros", "mc-quiet");
+  button.type = "button";
+  button.addEventListener("click", clearFilters);
+  return button;
+}
+
+function renderFilterChips() {
+  const chips = $("active-filters");
+  chips.replaceChildren();
+  let count = 0;
+  for (const id of ["status-filter", "priority-filter"]) {
+    const select = $(id);
+    if (!select.value) continue;
+    count++;
+    const text = filterLabels[id] + ": " + select.selectedOptions[0].textContent;
+    const chip = append(chips, "button", text, "mc-chip");
+    chip.type = "button";
+    chip.setAttribute("aria-label", "Quitar filtro " + text);
+    append(chip, "span", "×").setAttribute("aria-hidden", "true");
+    chip.addEventListener("click", () => {
+      select.value = "";
+      render();
+      ($("active-filters").querySelector("button") ?? $("query")).focus();
+    });
+  }
+  chips.hidden = count === 0;
+  $("filter-count").hidden = count === 0;
+  $("filter-count").textContent = count ? " (" + count + ")" : "";
+}
 
 function append(parent, tag, value, className) {
   const node = document.createElement(tag);
@@ -73,7 +163,7 @@ function render(detailUnchanged = false) {
   const query = $("query").value.trim().toLocaleLowerCase("es");
   const status = $("status-filter").value;
   const priority = $("priority-filter").value;
-  const visible = (view === "open" ? open : closed).filter(ticket =>
+  const visible = (view === "closed" ? closed : open).filter(ticket =>
     (!query || (ticket.title + " #" + ticket.id).toLocaleLowerCase("es").includes(query)) &&
     (!status || status === ticket.state) && (!priority || priority === ticket.priority)
   );
@@ -83,30 +173,48 @@ function render(detailUnchanged = false) {
   $("open-count").textContent = open.length;
   $("closed-count").textContent = closed.length;
   $("count-label").textContent = visible.length === 1 ? "1 caso" : visible.length + " casos";
-  $("mc-inbox-heading").textContent = view === "open" ? "Incidencias abiertas" : "Incidencias resueltas";
+  $("mc-inbox-heading").textContent = view === "closed" ? "Incidencias resueltas" : "Incidencias abiertas";
   for (const button of document.querySelectorAll("[data-view]")) {
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
   }
+  const activityView = view === "activity";
+  document.querySelector(".mc-inbox").hidden = activityView;
+  $("detail").hidden = activityView;
+  $("activity-view").hidden = !activityView;
+  document.querySelector(".mc-layout").dataset.mobile = activityView ? "activity" : mobileDetail && item ? "detail" : "list";
+  renderFilterChips();
   const list = $("tickets");
   list.replaceChildren();
-  if (!visible.length) append(list, "p", "No hay incidencias que coincidan con esta vista.", "mc-empty");
+  if (!visible.length) {
+    const empty = append(list, "div", undefined, "mc-empty");
+    append(empty, "p", hasFilters() ? "Ninguna incidencia coincide con la búsqueda o los filtros." : "No hay incidencias en esta vista.");
+    if (hasFilters()) clearButton(empty);
+  }
   for (const ticket of visible) {
     const button = append(list, "button", undefined, "mc-ticket");
     button.type = "button";
     button.id = "ticket-" + ticket.id;
     button.setAttribute("aria-pressed", String(ticket.id === selected));
+    button.dataset.priority = ticket.state === "Resuelta" ? "Cerrada" : ticket.priority;
     const meta = append(button, "span", undefined, "mc-ticket-meta");
-    append(meta, "span", "#" + ticket.id + " · " + ticket.category);
-    if (ticket.priority === "Alta" && ticket.state !== "Resuelta") append(meta, "span", "Prioridad alta", "mc-priority");
+    append(meta, "span", "N.º " + ticket.id, "mc-ticket-id");
+    append(meta, "span", ticket.category);
+    if (ticket.state !== "Resuelta") append(meta, "span", "Prioridad " + ticket.priority.toLocaleLowerCase("es"), "mc-priority");
     append(button, "span", ticket.title, "mc-ticket-title");
     const foot = append(button, "span", undefined, "mc-ticket-foot");
     append(foot, "span", labels[ticket.state]);
-    if (ticket.state !== "Resuelta" && sampleCases[ticket.id]?.deadline) append(foot, "span", sampleCases[ticket.id].deadline);
+    const due = dueInfo(ticket);
+    if (due) appendDue(foot, "span", due);
+    if (due) button.dataset.urgency = due.urgency;
     button.addEventListener("click", () => {
       selected = ticket.id;
       feedback = "";
+      mobileDetail = true;
       render();
-      if (window.matchMedia("(max-width: 575px)").matches) $("ticket-heading")?.focus();
+      if (isMobile()) {
+        window.scrollTo(0, 0);
+        $("ticket-heading")?.focus();
+      }
       else $("ticket-" + ticket.id)?.focus();
     });
   }
@@ -115,9 +223,15 @@ function render(detailUnchanged = false) {
   const totals = $("category-totals");
   activity.replaceChildren();
   totals.replaceChildren();
-  for (const entry of data.activity.slice(0, 4)) append(activity, "li", entry.title + " · " + entry.detail);
+  for (const entry of data.activity.slice(0, 6)) {
+    const row = append(activity, "li");
+    append(row, "strong", entry.title);
+    append(row, "span", entry.detail);
+  }
   for (const category of categories) {
-    append(totals, "li", category + " · " + data.tickets.filter(ticket => ticket.category === category).length);
+    const row = append(totals, "li");
+    append(row, "span", category);
+    append(row, "b", String(data.tickets.filter(ticket => ticket.category === category).length));
   }
 }
 
@@ -125,29 +239,47 @@ function renderDetail(ticket) {
   const detail = $("detail");
   detail.replaceChildren();
   if (!ticket) {
-    append(detail, "p", "Selecciona otra vista o cambia los filtros para encontrar un caso.", "mc-secondary");
+    const empty = append(detail, "div", undefined, "mc-detail-empty");
+    append(empty, "h2", "No hay ningún caso seleccionado");
+    append(empty, "p", hasFilters()
+      ? "La búsqueda o los filtros ocultan todas las incidencias de esta vista."
+      : "Cuando haya incidencias en esta vista, verás aquí su detalle.", "mc-secondary");
+    if (hasFilters()) clearButton(empty);
     return;
   }
+  const back = append(detail, "button", "← Volver a la lista", "mc-back");
+  back.type = "button";
+  back.addEventListener("click", () => {
+    mobileDetail = false;
+    render();
+    $("ticket-" + ticket.id)?.focus();
+  });
+  const page = append(detail, "article", undefined, "mc-sheet");
   const sample = sampleCases[ticket.id] ?? {};
-  const context = append(detail, "div", undefined, "mc-context");
-  append(context, "span", "#" + ticket.id + " · " + ticket.category);
-  append(context, "span", labels[ticket.state], "mc-status");
-  const heading = append(detail, "h2", ticket.title);
+  const stub = append(page, "div", undefined, "mc-stub");
+  const stamp = append(stub, "p", undefined, "mc-stamp");
+  append(stamp, "span", "N.º ");
+  append(stamp, "b", String(ticket.id));
+  const context = append(stub, "div", undefined, "mc-context");
+  append(context, "span", ticket.category, "mc-category");
+  append(context, "span", labels[ticket.state], "mc-status").dataset.state = ticket.state;
+  const heading = append(page, "h2", ticket.title);
   heading.id = "ticket-heading";
   heading.tabIndex = -1;
-  if (feedback) append(detail, "p", feedback, "mc-feedback");
-  const properties = append(detail, "dl", undefined, "mc-properties");
+  if (feedback) append(page, "p", feedback, "mc-feedback");
+  const properties = append(page, "dl", undefined, "mc-properties");
   for (const [label, value] of [
     ["Responsable", sample.owner ?? "Por asignar"],
     ["Prioridad", ticket.priority],
-    ["Plazo de atención", ticket.state === "Resuelta" ? "Cerrado" : sample.deadline ?? "Sin programar"]
+    ["Plazo de atención", ticket.state === "Resuelta" ? "Cerrado" : dueInfo(ticket) ?? "Sin programar"]
   ]) {
     const group = append(properties, "div");
     append(group, "dt", label);
-    append(group, "dd", value);
+    if (typeof value === "string") append(group, "dd", value);
+    else appendDue(append(group, "dd"), "span", value);
   }
-  append(detail, "h3", "Historial del caso");
-  const log = append(detail, "ol", undefined, "mc-log");
+  append(page, "h3", "Historial del caso");
+  const log = append(page, "ol", undefined, "mc-log");
   const history = [["Reporte recibido", ticket.report ?? sample.report ?? "", sample.reportedAt]];
   if (ticket.notes) history.push(["Revisión registrada", ticket.notes, sample.checkedAt]);
   if (Array.isArray(ticket.history)) {
@@ -156,28 +288,39 @@ function renderDetail(ticket) {
   }
   for (const [label, content, time] of history) {
     const step = append(log, "li");
-    append(step, "span", label + (time ? " · " + time : ""));
+    append(step, "span", label + (time ? " a las " + time : ""));
     if (content) append(step, "p", content);
   }
 
   if (ticket.state === "Resuelta") {
-    const reopen = append(detail, "button", "Reabrir incidencia", "mc-quiet");
+    const seal = append(page, "span", "Resuelta", "mc-seal");
+    seal.setAttribute("aria-hidden", "true");
+    if (justResolved === ticket.id) seal.classList.add("is-new");
+    justResolved = null;
+    const reopen = append(page, "button", "Reabrir incidencia", "mc-quiet");
     reopen.type = "button";
     reopen.addEventListener("click", () => updateTicket(ticket, "En proceso", ""));
     return;
   }
-  const form = append(detail, "form", undefined, "mc-update");
+  const form = append(page, "form", undefined, "mc-update");
   const noteLabel = append(form, "label", "Nota técnica");
   const note = append(noteLabel, "textarea");
   note.placeholder = "¿Qué cambiaste y cómo lo comprobaste?";
   note.maxLength = 700;
+  addCounter(note);
+  const error = append(form, "p", undefined, "mc-error");
+  error.id = "note-error";
+  error.setAttribute("role", "alert");
+  error.hidden = true;
+  note.addEventListener("input", () => {
+    error.hidden = true;
+    note.removeAttribute("aria-invalid");
+    note.removeAttribute("aria-describedby");
+  });
   const stateLabel = append(form, "label", "Estado", "mc-state");
   const state = append(stateLabel, "select");
   for (const value of ["Nueva", "En proceso"]) append(state, "option", labels[value]).value = value;
   state.value = ticket.state;
-  const error = append(form, "p", undefined, "mc-error");
-  error.setAttribute("role", "alert");
-  error.hidden = true;
   const actions = append(form, "div", undefined, "mc-actions");
   append(actions, "button", "Guardar nota", "mc-quiet").type = "submit";
   const resolve = append(actions, "button", "Resolver incidencia", "mc-action");
@@ -189,6 +332,8 @@ function renderDetail(ticket) {
     if (!text && (nextState === ticket.state || nextState === "Resuelta")) {
       error.textContent = nextState === "Resuelta" ? "Escribe qué se hizo para resolver el caso." : "Escribe una nota o cambia el estado.";
       error.hidden = false;
+      note.setAttribute("aria-invalid", "true");
+      note.setAttribute("aria-describedby", "note-error");
       note.focus();
       return;
     }
@@ -198,6 +343,7 @@ function renderDetail(ticket) {
 
 function reveal(ticket) {
   selected = ticket.id;
+  mobileDetail = true;
   view = ticket.state === "Resuelta" ? "closed" : "open";
   $("query").value = $("status-filter").value = $("priority-filter").value = "";
   render();
@@ -210,8 +356,11 @@ function updateTicket(ticket, nextState, note) {
   if (!Array.isArray(ticket.history)) ticket.history = [];
   ticket.history.push({label, text:note, time:stateTime.format(new Date())});
   ticket.state = nextState;
-  recordActivity(label + " · #" + ticket.id, ticket);
-  save(changed ? "Estado actualizado a " + labels[nextState].toLocaleLowerCase("es") + "." : "Nota guardada en el historial.");
+  justResolved = nextState === "Resuelta" ? ticket.id : null;
+  recordActivity(!changed ? "Nota añadida a #" + ticket.id
+    : nextState === "Resuelta" ? "Se resolvió la incidencia #" + ticket.id
+    : "La incidencia #" + ticket.id + " pasó a " + labels[nextState].toLocaleLowerCase("es"), ticket);
+  save(!changed ? "Nota guardada en el historial." : nextState === "Resuelta" ? "Incidencia resuelta." : "Estado actualizado a " + labels[nextState].toLocaleLowerCase("es") + ".");
   reveal(ticket);
 }
 
@@ -220,6 +369,7 @@ for (const button of document.querySelectorAll("[data-view]")) {
     view = button.dataset.view;
     $("status-filter").value = "";
     feedback = "";
+    mobileDetail = false;
     render();
   });
 }
@@ -227,12 +377,14 @@ $("query").addEventListener("input", () => render(true));
 $("status-filter").addEventListener("change", () => {
   const value = $("status-filter").value;
   if (value) view = value === "Resuelta" ? "closed" : "open";
-  render();
+  render(true);
 });
 $("priority-filter").addEventListener("change", () => render(true));
 
 $("new-ticket").addEventListener("click", () => {
   $("new-form").reset();
+  updateSubjectCount();
+  updateReportCount();
   $("subject").setCustomValidity("");
   $("new-dialog").showModal();
   $("subject").focus();
@@ -269,5 +421,6 @@ $("reset-dialog").addEventListener("close", () => {
   save("Demo restablecida.");
   reveal(data.tickets[0]);
 });
-document.querySelector('a[href="#actividad"]').addEventListener("click", () => { $("actividad").open = true; });
+const updateSubjectCount = addCounter($("subject"));
+const updateReportCount = addCounter($("report"));
 render();
