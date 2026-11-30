@@ -15,11 +15,13 @@
   <header class="mc-top" id="inicio">
     <a class="mc-brand" href="#inicio"><span class="mc-mark" aria-hidden="true"></span>Mesa Clara</a>
     <span class="mc-demo">Datos de ejemplo</span>
+    <label class="mc-me">Trabajas como<select id="me"><option value="">Elige tu nombre</option></select></label>
     <button type="button" id="new-ticket" class="mc-action">Nueva incidencia</button>
   </header>
   <div class="mc-layout">
     <nav class="mc-nav" aria-label="Vistas de la bandeja">
       <span class="mc-nav-label">Soporte Microsoft 365</span>
+      <button type="button" data-view="mine" aria-pressed="false">Mis casos <span id="mine-count" hidden>0</span></button>
       <button type="button" data-view="open" aria-pressed="true">Abiertas <span id="open-count">0</span></button>
       <button type="button" data-view="closed" aria-pressed="false">Resueltas <span id="closed-count">0</span></button>
       <button type="button" data-view="activity" aria-pressed="false">Panel</button>

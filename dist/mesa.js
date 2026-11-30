@@ -24,6 +24,7 @@ const initialActivity = [
   {title:"Se inició el diagnóstico de #106",detail:"Outlook no sincroniza tras migración"}
 ];
 const key = "mesa-clara-demo-v1";
+const meKey = "mesa-clara-tecnico";
 const $ = id => document.getElementById(id);
 const knownTicket = ticket => ticket && Number.isSafeInteger(ticket.id) && typeof ticket.title === "string"
   && categories.includes(ticket.category) && priorities.includes(ticket.priority)
@@ -96,6 +97,11 @@ function fillOwnerOptions(select) {
     option.value = person.name;
   }
 }
+
+// Quién usa la demo en este navegador: una preferencia personal, no un dato compartido.
+let me = "";
+try { me = localStorage.getItem(meKey) ?? ""; } catch {}
+if (!technicianNames.includes(me)) me = "";
 
 function assignTicket(ticket, owner) {
   ticket.owner = owner;
@@ -306,7 +312,8 @@ function render(detailUnchanged = false) {
   const status = $("status-filter").value;
   const priority = $("priority-filter").value;
   const ownerFilter = $("owner-filter").value;
-  const visible = (view === "closed" ? closed : open).filter(ticket =>
+  const mine = me ? open.filter(ticket => ownerOf(ticket) === me) : [];
+  const visible = (view === "closed" ? closed : view === "mine" ? mine : open).filter(ticket =>
     (!query || (ticket.title + " #" + ticket.id).toLocaleLowerCase("es").includes(query)) &&
     (!status || status === ticket.state) && (!priority || priority === ticket.priority) &&
     (!ownerFilter || (ownerFilter === "none" ? !ownerOf(ticket) : ownerFilter === ownerOf(ticket)))
@@ -317,8 +324,10 @@ function render(detailUnchanged = false) {
   selected = item?.id;
   $("open-count").textContent = open.length;
   $("closed-count").textContent = closed.length;
+  $("mine-count").textContent = mine.length;
+  $("mine-count").hidden = !me;
   $("count-label").textContent = visible.length === 1 ? "1 caso" : visible.length + " casos";
-  $("mc-inbox-heading").textContent = view === "closed" ? "Incidencias resueltas" : "Incidencias abiertas";
+  $("mc-inbox-heading").textContent = view === "closed" ? "Incidencias resueltas" : view === "mine" ? "Mis casos" : "Incidencias abiertas";
   for (const button of document.querySelectorAll("[data-view]")) {
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
   }
@@ -332,8 +341,16 @@ function render(detailUnchanged = false) {
   list.replaceChildren();
   if (!visible.length) {
     const empty = append(list, "div", undefined, "mc-empty");
-    append(empty, "p", hasFilters() ? "Ninguna incidencia coincide con la búsqueda o los filtros." : "No hay incidencias en esta vista.");
-    if (hasFilters()) clearButton(empty);
+    if (view === "mine" && !me) {
+      append(empty, "p", "Elige tu nombre en «Trabajas como» para ver los casos abiertos que tienes asignados.");
+      const choose = append(empty, "button", "Elegir mi nombre", "mc-quiet");
+      choose.type = "button";
+      choose.addEventListener("click", () => $("me").focus());
+    } else {
+      append(empty, "p", hasFilters() ? "Ninguna incidencia coincide con la búsqueda o los filtros."
+        : view === "mine" ? "No tienes casos abiertos asignados." : "No hay incidencias en esta vista.");
+      if (hasFilters()) clearButton(empty);
+    }
   }
   for (const ticket of visible) {
     const button = append(list, "button", undefined, "mc-ticket");
@@ -422,6 +439,12 @@ function renderDetail(ticket) {
     fillOwnerOptions(ownerSelect);
     ownerSelect.value = ownerOf(ticket);
     ownerSelect.addEventListener("change", () => assignTicket(ticket, ownerSelect.value));
+    if (me && ownerOf(ticket) !== me) {
+      const take = append(ownerGroup, "dd", undefined, "mc-take");
+      const button = append(take, "button", "Asignármela", "mc-link");
+      button.type = "button";
+      button.addEventListener("click", () => assignTicket(ticket, me));
+    }
   }
   for (const [label, value] of [
     ["Prioridad", ticket.priority],
@@ -498,7 +521,8 @@ function renderDetail(ticket) {
 function reveal(ticket) {
   selected = ticket.id;
   mobileDetail = true;
-  view = ticket.state === "Resuelta" ? "closed" : "open";
+  if (ticket.state === "Resuelta") view = "closed";
+  else if (view !== "mine" || ownerOf(ticket) !== me) view = "open";
   $("query").value = $("status-filter").value = $("priority-filter").value = $("owner-filter").value = "";
   render();
   $("ticket-heading")?.focus();
@@ -538,6 +562,14 @@ $("status-filter").addEventListener("change", () => {
 $("priority-filter").addEventListener("change", () => render(true));
 $("owner-filter").addEventListener("change", () => render(true));
 $("sort-order").addEventListener("change", () => render(true));
+fillOwnerOptions($("me"));
+$("me").value = me;
+$("me").addEventListener("change", () => {
+  me = $("me").value;
+  try { me ? localStorage.setItem(meKey, me) : localStorage.removeItem(meKey); } catch {}
+  $("announcement").textContent = me ? "Trabajas como " + me + "." : "No has elegido técnico.";
+  render();
+});
 fillOwnerOptions($("owner-filter"));
 fillOwnerOptions($("owner"));
 
