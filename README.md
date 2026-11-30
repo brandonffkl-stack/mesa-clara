@@ -10,7 +10,7 @@ Prueba también con una ventana estrecha para ver la versión móvil, y con el m
 
 ## Funciones
 
-- Bandejas de incidencias abiertas y resueltas.
+- Bandejas de incidencias abiertas y resueltas. Las abiertas se ordenan por urgencia (primero lo vencido y lo que vence antes, después la prioridad) o por las más recientes; las resueltas, de la más reciente a la más antigua.
 - Panel de la mesa con casos abiertos, plazos vencidos, tiempo medio de resolución y casos resueltos; casos abiertos por técnico (incluidos los que no tienen responsable), incidencias por categoría y actividad reciente.
 - Búsqueda por asunto o número y filtros por estado y prioridad. Los filtros activos se ven como etiquetas que se pueden quitar.
 - Creación de incidencias, notas técnicas y cambios de estado, con contador de caracteres en cada campo de texto.
