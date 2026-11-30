@@ -4,14 +4,40 @@ Demo de una mesa de servicio para incidencias de Microsoft 365 y soporte TI. Usa
 
 ## Probar la demo
 
-Abre `dist/index.html` en un navegador. Para ver el flujo completo, abre el caso de Outlook, guarda una nota técnica y resuélvelo. La incidencia aparecerá en la bandeja de resueltas con su historial.
+Abre `dist/index.html` en un navegador. Para ver el flujo completo, abre el caso N.º 106 de Outlook, escribe una nota técnica y pulsa "Resolver incidencia". Aparecerá el sello de resuelta y la incidencia pasará a la bandeja de resueltas con su historial.
+
+Prueba también con una ventana estrecha para ver la versión móvil, y con el modo oscuro de tu sistema.
 
 ## Funciones
 
-- Bandejas de incidencias abiertas y resueltas.
-- Búsqueda por asunto o número y filtros por estado y prioridad.
-- Creación de incidencias, notas técnicas y cambios de estado.
-- Historial, actividad reciente y recuento por categoría.
+- Bandejas de incidencias abiertas y resueltas, y una vista de actividad con los últimos movimientos y el recuento por categoría.
+- Búsqueda por asunto o número y filtros por estado y prioridad. Los filtros activos se ven como etiquetas que se pueden quitar.
+- Creación de incidencias, notas técnicas y cambios de estado, con contador de caracteres en cada campo de texto.
+- Plazos de atención que avisan cuando un caso está vencido o vence en menos de una hora.
+- Historial de cada caso con la hora de cada paso.
 - Guardado local y restablecimiento de los datos de ejemplo.
 
-La aplicación usa HTML, CSS y JavaScript. Los cambios se guardan en el navegador con `localStorage`.
+## Diseño
+
+Cada incidencia se presenta como una orden de trabajo de una mesa de servicio física:
+
+- **Sello foliador:** el número del caso aparece estampado en azul. Al resolverlo, cae un sello verde de "Resuelta".
+- **Colores de papel carbón para la prioridad:** rosa para alta, canario para media y verde para baja. Cada caso muestra también su prioridad escrita, así que el color nunca es la única señal.
+- **Paleta:** papel frío y tinta azul de bolígrafo, con modo claro y oscuro según la preferencia del sistema.
+- **Tipografía:** [Atkinson Hyperlegible](https://fonts.google.com/specimen/Atkinson+Hyperlegible) para el texto, pensada para leer bien durante toda la jornada, y [Big Shoulders Display](https://fonts.google.com/specimen/Big+Shoulders+Display) para los sellos. Se cargan desde Google Fonts; sin conexión se usan las fuentes del sistema.
+- **Móvil:** se ve la lista o el detalle de un caso, nunca los dos a la vez, con un botón para volver a la lista.
+- **Accesibilidad:** textos con contraste de al menos 5:1 y bordes de campos de al menos 3:1, foco visible con teclado, errores vinculados a su campo y animación desactivada si el sistema pide reducir el movimiento.
+
+## Datos de ejemplo
+
+Los casos son ficticios. Sus plazos se calculan desde el momento en que abres la demo, para que siempre haya casos vencidos, próximos a vencer y holgados.
+
+## Tecnología
+
+La aplicación usa HTML, CSS y JavaScript, sin dependencias ni compilación. Está en la carpeta `dist/`:
+
+- `index.html`: estructura de la página y diálogos.
+- `mesa.css`: estilos y sistema visual.
+- `mesa.js`: lógica de la bandeja, el detalle, los filtros y el guardado.
+
+Los cambios se guardan en el navegador con `localStorage`.
