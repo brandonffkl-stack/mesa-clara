@@ -180,6 +180,32 @@ function renderPanel() {
   renderBars($("category-totals"), categoryRows, "No hay incidencias.");
 }
 
+const priorityRank = {"Alta":0, "Media":1, "Baja":2};
+
+function dueAt(ticket) {
+  const due = sampleCases[ticket.id]?.due;
+  return ticket.state === "Resuelta" || due === undefined ? Infinity : loadedAt + due * 60000;
+}
+
+function createdAt(ticket) {
+  return timesOf(ticket).created ?? ticket.id;
+}
+
+// Urgencia: primero lo que vence antes (lo vencido queda arriba), después la
+// prioridad y, por último, lo más reciente. Las resueltas, de la más reciente a la más antigua.
+function compareTickets(a, b, order) {
+  if (a.state === "Resuelta" && b.state === "Resuelta") {
+    return (timesOf(b).resolved ?? 0) - (timesOf(a).resolved ?? 0) || b.id - a.id;
+  }
+  if (order === "urgency") {
+    const byDue = dueAt(a) - dueAt(b);
+    if (byDue) return byDue;
+    const byPriority = priorityRank[a.priority] - priorityRank[b.priority];
+    if (byPriority) return byPriority;
+  }
+  return createdAt(b) - createdAt(a) || b.id - a.id;
+}
+
 function appendDue(parent, tag, info) {
   const node = append(parent, tag, info.text, "mc-due");
   node.dataset.urgency = info.urgency;
@@ -284,7 +310,8 @@ function render(detailUnchanged = false) {
     (!query || (ticket.title + " #" + ticket.id).toLocaleLowerCase("es").includes(query)) &&
     (!status || status === ticket.state) && (!priority || priority === ticket.priority) &&
     (!ownerFilter || (ownerFilter === "none" ? !ownerOf(ticket) : ownerFilter === ownerOf(ticket)))
-  );
+  ).sort((a, b) => compareTickets(a, b, $("sort-order").value));
+  document.querySelector(".mc-sort").hidden = view === "closed";
   const item = visible.find(ticket => ticket.id === selected) ?? visible[0];
   const sameTicket = selected === item?.id;
   selected = item?.id;
@@ -510,6 +537,7 @@ $("status-filter").addEventListener("change", () => {
 });
 $("priority-filter").addEventListener("change", () => render(true));
 $("owner-filter").addEventListener("change", () => render(true));
+$("sort-order").addEventListener("change", () => render(true));
 fillOwnerOptions($("owner-filter"));
 fillOwnerOptions($("owner"));
 

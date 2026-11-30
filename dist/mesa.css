@@ -248,3 +248,8 @@ dialog::backdrop{background:light-dark(#1c223099,#000000b3)}
 #new-form>label:has(#owner){max-width:calc(50% - 6px)}
 @media (max-width:575px){#new-form>label:has(#owner){max-width:none}.mc-properties .mc-owner-select{width:auto;max-width:60%}}
 #new-form .mc-filter-fields label{font-size:inherit}
+
+/* Orden de la bandeja */
+.mc-sort{display:flex;align-items:center;gap:8px;padding:0 16px 10px;font-size:14px}
+.mc-sort label{color:var(--ink-soft);font-weight:400;white-space:nowrap}
+.mc-sort select{width:auto;padding:5px 8px;font-weight:700}
