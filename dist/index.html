@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Demo interactiva de soporte TI. Revisa, documenta y resuelve incidencias de Microsoft 365.">
+  <title>Mesa Clara · Mesa de servicio</title>
+  <link rel="stylesheet" href="mesa.css">
+  <script defer src="mesa.js"></script>
+</head>
+<body id="mc-inbox-preview">
+  <header class="mc-top" id="inicio">
+    <a class="mc-brand" href="#inicio"><span class="mc-mark" aria-hidden="true">≋</span>Mesa Clara</a>
+    <span class="mc-demo">Mesa de servicio · Datos de ejemplo</span>
+    <button type="button" id="new-ticket" class="mc-action">Nueva incidencia</button>
+  </header>
+  <div class="mc-layout">
+    <nav class="mc-nav" aria-label="Vistas de la bandeja">
+      <span class="mc-nav-label">Soporte TI</span>
+      <button type="button" data-view="open" aria-pressed="true">Abiertas <span id="open-count">0</span></button>
+      <button type="button" data-view="closed" aria-pressed="false">Resueltas <span id="closed-count">0</span></button>
+      <a href="#actividad" class="mc-nav-link">Actividad</a>
+    </nav>
+    <section class="mc-inbox" aria-labelledby="mc-inbox-heading">
+      <div class="mc-list-head"><h1 id="mc-inbox-heading">Incidencias abiertas</h1><span class="mc-secondary" id="count-label"></span></div>
+      <div class="mc-filters">
+        <input id="query" type="search" aria-label="Buscar incidencias" placeholder="Buscar asunto o número">
+        <details id="filters">
+          <summary>Filtros</summary>
+          <div class="mc-filter-fields">
+            <label>Estado<select id="status-filter"><option value="">Todos</option><option>Nueva</option><option value="En proceso">En diagnóstico</option><option>Resuelta</option></select></label>
+            <label>Prioridad<select id="priority-filter"><option value="">Todas</option><option>Alta</option><option>Media</option><option>Baja</option></select></label>
+          </div>
+        </details>
+      </div>
+      <div id="tickets"></div>
+    </section>
+    <main class="mc-detail" aria-label="Detalle de la incidencia" id="detail"></main>
+  </div>
+  <footer class="mc-footer">
+    <details id="actividad">
+      <summary>Actividad y categorías</summary>
+      <div class="mc-overview"><section><h2>Actividad reciente</h2><ul id="recent-activity"></ul></section><section><h2>Incidencias por categoría</h2><ul id="category-totals"></ul></section></div>
+    </details>
+    <div class="mc-footer-row"><span>Los cambios se guardan en este navegador.</span><button type="button" class="mc-quiet" id="reset">Restablecer demo</button></div>
+  </footer>
+  <dialog id="new-dialog" aria-labelledby="new-heading">
+    <div class="mc-dialog">
+      <h2 id="new-heading">Nueva incidencia</h2>
+      <form id="new-form">
+        <label>Asunto<input id="subject" name="subject" maxlength="100" required></label>
+        <div class="mc-filter-fields">
+          <label>Categoría<select id="category" name="category"><option>Outlook</option><option>Teams</option><option>Accesos</option><option>Office</option></select></label>
+          <label>Prioridad<select id="priority" name="priority"><option>Media</option><option>Alta</option><option>Baja</option></select></label>
+        </div>
+        <label>Descripción<textarea id="report" name="report" maxlength="700" placeholder="Describe el problema con datos ficticios."></textarea></label>
+        <div class="mc-actions"><button class="mc-quiet" id="cancel-new" type="button">Cancelar</button><button class="mc-action" type="submit">Crear incidencia</button></div>
+      </form>
+    </div>
+  </dialog>
+  <dialog id="reset-dialog" aria-labelledby="reset-heading">
+    <div class="mc-dialog">
+      <h2 id="reset-heading">Restablecer la demo</h2>
+      <p>Se borrarán los cambios de este navegador y volverán los casos de ejemplo.</p>
+      <form method="dialog" class="mc-actions"><button class="mc-quiet" value="cancel">Cancelar</button><button class="mc-action" value="reset">Restablecer</button></form>
+    </div>
+  </dialog>
+  <p id="announcement" class="mc-sr-only" role="status"></p>
+</body>
+</html>
