@@ -197,3 +197,16 @@ dialog::backdrop{background:light-dark(#1c223099,#000000b3)}
   .mc-seal{bottom:20px;font-size:26px}
   .mc-overview{grid-template-columns:1fr}
 }
+
+/* Plazos: la urgencia se dice con palabras y se refuerza con color */
+.mc-due{font-variant-numeric:tabular-nums}
+.mc-due[data-urgency="overdue"],.mc-due[data-urgency="soon"]{display:inline-flex;align-items:center;gap:5px;padding:0 7px;border-radius:3px;font-weight:700}
+.mc-due[data-urgency="overdue"]{background:light-dark(#fbe3e7,#4a1f2a);color:var(--alert)}
+.mc-due[data-urgency="overdue"]:before{content:"!";display:grid;place-items:center;width:14px;height:14px;border-radius:50%;background:var(--alert);color:light-dark(#fbe3e7,#4a1f2a);font-size:11px;font-weight:700;line-height:1}
+.mc-due[data-urgency="soon"]{background:var(--copy-media);color:var(--copy-media-ink)}
+.mc-properties .mc-due[data-urgency="overdue"],.mc-properties .mc-due[data-urgency="soon"]{font-size:14px}
+.mc-ticket[data-urgency="overdue"]{border-color:light-dark(#e3a3b0,#7a3445)}
+
+/* Contador de caracteres */
+.mc-count{justify-self:end;color:var(--ink-soft);font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
+.mc-count.is-near{color:var(--alert);font-weight:700}

@@ -31,15 +31,60 @@ function load() {
 let data = load();
 
 const sampleCases = {
-  106: {owner:"Soporte L2", deadline:"Hoy, 11:00", reportedAt:"09:12", checkedAt:"09:45", report:"Tras la migración, el buzón abre en la web. Outlook de escritorio no recibe mensajes nuevos."},
-  105: {owner:"Soporte L1", deadline:"Hoy, 15:30", reportedAt:"10:22", checkedAt:"10:30", report:"Teams solicita iniciar sesión en medio de las reuniones."},
-  104: {owner:"Soporte L1", deadline:"Mañana, 10:00", reportedAt:"08:20", checkedAt:"08:45", report:"Dos personas del equipo no pueden abrir la carpeta compartida."},
+  106: {owner:"Soporte L2", due:-20, reportedAt:"09:12", checkedAt:"09:45", report:"Tras la migración, el buzón abre en la web. Outlook de escritorio no recibe mensajes nuevos."},
+  105: {owner:"Soporte L1", due:240, reportedAt:"10:22", checkedAt:"10:30", report:"Teams solicita iniciar sesión en medio de las reuniones."},
+  104: {owner:"Soporte L1", due:1500, reportedAt:"08:20", checkedAt:"08:45", report:"Dos personas del equipo no pueden abrir la carpeta compartida."},
   103: {owner:"Soporte L1", reportedAt:"08:05", checkedAt:"08:30", report:"El total semanal mostraba un error al añadir nuevas filas."},
-  102: {owner:"Soporte L2", deadline:"Hoy, 12:00"},
+  102: {owner:"Soporte L2", due:35},
   101: {owner:"Soporte L1"}
 };
 const labels = {"Nueva":"Nueva", "En proceso":"En diagnóstico", "Resuelta":"Resuelta"};
 const stateTime = new Intl.DateTimeFormat("es", {hour:"2-digit", minute:"2-digit"});
+const weekday = new Intl.DateTimeFormat("es", {weekday:"long"});
+// Los plazos de ejemplo se cuentan desde que se abre la demo, en minutos.
+const loadedAt = Date.now();
+
+function duration(minutes) {
+  if (minutes < 60) return minutes + " min";
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return hours + " h" + (rest ? " " + rest + " min" : "");
+}
+
+function dueInfo(ticket) {
+  const due = sampleCases[ticket.id]?.due;
+  if (ticket.state === "Resuelta" || due === undefined) return null;
+  const at = new Date(loadedAt + due * 60000);
+  const minutes = Math.round((at - Date.now()) / 60000);
+  if (minutes < 0) return {text:"Vencido hace " + duration(-minutes), urgency:"overdue"};
+  if (minutes <= 60) return {text:"Vence en " + duration(minutes), urgency:"soon"};
+  const today = new Date();
+  const days = Math.round((new Date(at).setHours(0, 0, 0, 0) - today.setHours(0, 0, 0, 0)) / 86400000);
+  const day = days === 0 ? "Hoy" : days === 1 ? "Mañana" : weekday.format(at).replace(/^./, letter => letter.toUpperCase());
+  return {text:day + ", " + stateTime.format(at), urgency:"ok"};
+}
+
+function appendDue(parent, tag, info) {
+  const node = append(parent, tag, info.text, "mc-due");
+  node.dataset.urgency = info.urgency;
+  return node;
+}
+
+function addCounter(field) {
+  const counter = document.createElement("span");
+  counter.className = "mc-count";
+  counter.setAttribute("aria-hidden", "true");
+  field.after(counter);
+  const update = () => {
+    const left = field.maxLength - field.value.length;
+    counter.textContent = field.value.length + "/" + field.maxLength;
+    counter.classList.toggle("is-near", left <= Math.max(10, field.maxLength * 0.1));
+    if (left === 0) $("announcement").textContent = "Llegaste al límite de " + field.maxLength + " caracteres.";
+  };
+  field.addEventListener("input", update);
+  update();
+  return update;
+}
 let selected = 106;
 let view = "open";
 let feedback = "";
@@ -158,7 +203,9 @@ function render(detailUnchanged = false) {
     append(button, "span", ticket.title, "mc-ticket-title");
     const foot = append(button, "span", undefined, "mc-ticket-foot");
     append(foot, "span", labels[ticket.state]);
-    if (ticket.state !== "Resuelta" && sampleCases[ticket.id]?.deadline) append(foot, "span", sampleCases[ticket.id].deadline);
+    const due = dueInfo(ticket);
+    if (due) appendDue(foot, "span", due);
+    if (due) button.dataset.urgency = due.urgency;
     button.addEventListener("click", () => {
       selected = ticket.id;
       feedback = "";
@@ -224,11 +271,12 @@ function renderDetail(ticket) {
   for (const [label, value] of [
     ["Responsable", sample.owner ?? "Por asignar"],
     ["Prioridad", ticket.priority],
-    ["Plazo de atención", ticket.state === "Resuelta" ? "Cerrado" : sample.deadline ?? "Sin programar"]
+    ["Plazo de atención", ticket.state === "Resuelta" ? "Cerrado" : dueInfo(ticket) ?? "Sin programar"]
   ]) {
     const group = append(properties, "div");
     append(group, "dt", label);
-    append(group, "dd", value);
+    if (typeof value === "string") append(group, "dd", value);
+    else appendDue(append(group, "dd"), "span", value);
   }
   append(page, "h3", "Historial del caso");
   const log = append(page, "ol", undefined, "mc-log");
@@ -259,6 +307,7 @@ function renderDetail(ticket) {
   const note = append(noteLabel, "textarea");
   note.placeholder = "¿Qué cambiaste y cómo lo comprobaste?";
   note.maxLength = 700;
+  addCounter(note);
   const error = append(form, "p", undefined, "mc-error");
   error.id = "note-error";
   error.setAttribute("role", "alert");
@@ -334,6 +383,8 @@ $("priority-filter").addEventListener("change", () => render(true));
 
 $("new-ticket").addEventListener("click", () => {
   $("new-form").reset();
+  updateSubjectCount();
+  updateReportCount();
   $("subject").setCustomValidity("");
   $("new-dialog").showModal();
   $("subject").focus();
@@ -370,4 +421,6 @@ $("reset-dialog").addEventListener("close", () => {
   save("Demo restablecida.");
   reveal(data.tickets[0]);
 });
+const updateSubjectCount = addCounter($("subject"));
+const updateReportCount = addCounter($("report"));
 render();
