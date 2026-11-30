@@ -4,7 +4,7 @@ Demo de una mesa de servicio para incidencias de Microsoft 365 y soporte TI. Usa
 
 ## Probar la demo
 
-Abre `dist/index.html` en un navegador. Para ver el flujo completo, abre el caso N.º 106 de Outlook, escribe una nota técnica y pulsa "Resolver incidencia". Aparecerá el sello de resuelta y la incidencia pasará a la bandeja de resueltas con su historial.
+Abre la demo publicada en https://brandonffkl-stack.github.io/mesa-clara/ o abre `dist/index.html` en un navegador. Para ver el flujo completo, abre el caso N.º 106 de Outlook, escribe una nota técnica y pulsa "Resolver incidencia". Aparecerá el sello de resuelta y la incidencia pasará a la bandeja de resueltas con su historial.
 
 Prueba también con una ventana estrecha para ver la versión móvil, y con el modo oscuro de tu sistema.
 
@@ -41,3 +41,7 @@ La aplicación usa HTML, CSS y JavaScript, sin dependencias ni compilación. Est
 - `mesa.js`: lógica de la bandeja, el detalle, los filtros y el guardado.
 
 Los cambios se guardan en el navegador con `localStorage`.
+
+## Publicación
+
+Cada cambio en `dist/` que llega a `main` se publica automáticamente en GitHub Pages con el flujo `.github/workflows/pages.yml`. Para que funcione, en **Settings → Pages → Build and deployment → Source** debe estar elegido **GitHub Actions**.
