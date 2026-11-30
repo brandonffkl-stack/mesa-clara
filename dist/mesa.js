@@ -238,6 +238,7 @@ let view = "open";
 let feedback = "";
 let mobileDetail = false;
 let justResolved = null;
+let shown = [];
 const isMobile = () => window.matchMedia("(max-width: 575px)").matches;
 const filterLabels = {"status-filter":"Estado", "priority-filter":"Prioridad", "owner-filter":"Responsable"};
 
@@ -318,7 +319,9 @@ function render(detailUnchanged = false) {
     (!status || status === ticket.state) && (!priority || priority === ticket.priority) &&
     (!ownerFilter || (ownerFilter === "none" ? !ownerOf(ticket) : ownerFilter === ownerOf(ticket)))
   ).sort((a, b) => compareTickets(a, b, $("sort-order").value));
-  document.querySelector(".mc-sort").hidden = view === "closed";
+  document.querySelector(".mc-sort-control").hidden = view === "closed";
+  shown = visible;
+  $("export-csv").disabled = !visible.length;
   const item = visible.find(ticket => ticket.id === selected) ?? visible[0];
   const sameTicket = selected === item?.id;
   selected = item?.id;
@@ -562,6 +565,44 @@ $("status-filter").addEventListener("change", () => {
 $("priority-filter").addEventListener("change", () => render(true));
 $("owner-filter").addEventListener("change", () => render(true));
 $("sort-order").addEventListener("change", () => render(true));
+
+// Exportación: los casos que se ven ahora, en el mismo orden y con los mismos filtros.
+// Punto y coma y BOM UTF-8 para que Excel en español separe columnas y respete los acentos.
+function stamp(time) {
+  if (time === null || time === undefined || !Number.isFinite(time)) return "";
+  const date = new Date(time);
+  const pad = number => String(number).padStart(2, "0");
+  return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate()) + " " + pad(date.getHours()) + ":" + pad(date.getMinutes());
+}
+
+function csvCell(value) {
+  const text = String(value ?? "");
+  return /[";\n\r]/.test(text) ? '"' + text.replaceAll('"', '""') + '"' : text;
+}
+
+function exportCsv() {
+  const header = ["Número", "Asunto", "Categoría", "Prioridad", "Estado", "Responsable", "Plazo de atención",
+    "Situación del plazo", "Creada", "Resuelta", "Minutos hasta resolver", "Descripción"];
+  const rows = shown.map(ticket => {
+    const times = timesOf(ticket);
+    const due = dueInfo(ticket);
+    const minutes = times.created && times.resolved ? Math.round((times.resolved - times.created) / 60000) : "";
+    return [ticket.id, ticket.title, ticket.category, ticket.priority, labels[ticket.state], ownerOf(ticket) || "Sin asignar",
+      stamp(dueAt(ticket)), due ? due.text : ticket.state === "Resuelta" ? "Cerrado" : "Sin programar",
+      stamp(times.created), stamp(times.resolved), minutes, ticket.report ?? sampleCases[ticket.id]?.report ?? ""];
+  });
+  const csv = "\ufeff" + [header, ...rows].map(row => row.map(csvCell).join(";")).join("\r\n");
+  const names = {open:"abiertas", closed:"resueltas", mine:"mis-casos"};
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
+  link.download = "mesa-clara-" + names[view] + "-" + stamp(Date.now()).slice(0, 10) + ".csv";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  $("announcement").textContent = shown.length === 1 ? "Se exportó 1 caso." : "Se exportaron " + shown.length + " casos.";
+}
+$("export-csv").addEventListener("click", exportCsv);
 fillOwnerOptions($("me"));
 $("me").value = me;
 $("me").addEventListener("change", () => {

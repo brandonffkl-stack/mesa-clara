@@ -265,3 +265,9 @@ dialog::backdrop{background:light-dark(#1c223099,#000000b3)}
   .mc-me{order:4;width:100%;margin-left:0}
   .mc-me select{flex:1}
 }
+
+/* Exportar a CSV, en la misma fila que el orden */
+.mc-sort{justify-content:space-between;flex-wrap:wrap}
+.mc-sort-control{display:flex;align-items:center;gap:8px}
+.mc-sort .mc-link{min-height:32px;margin-left:auto}
+.mc-link:disabled{color:var(--ink-soft);text-decoration:none;cursor:not-allowed}
