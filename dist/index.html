@@ -33,6 +33,7 @@
           <div class="mc-filter-fields">
             <label>Estado<select id="status-filter"><option value="">Todos</option><option>Nueva</option><option value="En proceso">En diagnóstico</option><option>Resuelta</option></select></label>
             <label>Prioridad<select id="priority-filter"><option value="">Todas</option><option>Alta</option><option>Media</option><option>Baja</option></select></label>
+            <label>Responsable<select id="owner-filter"><option value="">Todos</option><option value="none">Sin asignar</option></select></label>
           </div>
         </details>
         <div id="active-filters" class="mc-chips" aria-label="Filtros activos" hidden></div>
@@ -62,6 +63,7 @@
           <label>Categoría<select id="category" name="category"><option>Outlook</option><option>Teams</option><option>Accesos</option><option>Office</option></select></label>
           <label>Prioridad<select id="priority" name="priority"><option>Media</option><option>Alta</option><option>Baja</option></select></label>
         </div>
+        <label>Responsable<select id="owner" name="owner"><option value="">Sin asignar</option></select></label>
         <label>Descripción<textarea id="report" name="report" maxlength="700" placeholder="Describe el problema con datos ficticios."></textarea></label>
         <div class="mc-actions"><button class="mc-quiet" id="cancel-new" type="button">Cancelar</button><button class="mc-action" type="submit">Crear incidencia</button></div>
       </form>

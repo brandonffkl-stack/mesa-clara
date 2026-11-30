@@ -11,9 +11,10 @@ Prueba también con una ventana estrecha para ver la versión móvil, y con el m
 ## Funciones
 
 - Bandejas de incidencias abiertas y resueltas.
-- Panel de la mesa con casos abiertos, plazos vencidos, tiempo medio de resolución y casos resueltos; casos abiertos por técnico, incidencias por categoría y actividad reciente.
+- Panel de la mesa con casos abiertos, plazos vencidos, tiempo medio de resolución y casos resueltos; casos abiertos por técnico (incluidos los que no tienen responsable), incidencias por categoría y actividad reciente.
 - Búsqueda por asunto o número y filtros por estado y prioridad. Los filtros activos se ven como etiquetas que se pueden quitar.
 - Creación de incidencias, notas técnicas y cambios de estado, con contador de caracteres en cada campo de texto.
+- Asignación de técnicos: cada caso tiene un responsable que se elige al crearlo o desde su detalle, y se puede filtrar la bandeja por responsable.
 - Plazos de atención que avisan cuando un caso está vencido o vence en menos de una hora.
 - Historial de cada caso con la hora de cada paso.
 - Guardado local y restablecimiento de los datos de ejemplo.
@@ -31,7 +32,7 @@ Cada incidencia se presenta como una orden de trabajo de una mesa de servicio f�
 
 ## Datos de ejemplo
 
-Los casos son ficticios. Sus plazos se calculan desde el momento en que abres la demo, para que siempre haya casos vencidos, próximos a vencer y holgados.
+Los casos y los técnicos (Lucía Méndez y Diego Romero en nivel 1, Marta Ibáñez y Pablo Herrera en nivel 2) son ficticios. Sus plazos se calculan desde el momento en que abres la demo, para que siempre haya casos vencidos, próximos a vencer y holgados.
 
 ## Tecnología
 

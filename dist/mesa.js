@@ -2,14 +2,23 @@
 const states = ["Nueva", "En proceso", "Resuelta"];
 const priorities = ["Alta", "Media", "Baja"];
 const categories = ["Outlook", "Teams", "Accesos", "Office"];
-const seed = [
-  {id:106,title:"Outlook no sincroniza tras migración",category:"Outlook",priority:"Alta",state:"En proceso",notes:"El buzón responde desde la web. Falta verificar el perfil local de Outlook y comparar la sincronización de carpetas."},
-  {id:105,title:"Error al iniciar sesión en Teams",category:"Teams",priority:"Media",state:"Nueva",notes:"El mensaje de error aparece en el equipo de escritorio. Pendiente probar el acceso desde la web."},
-  {id:104,title:"Permisos para una carpeta de SharePoint",category:"Accesos",priority:"Media",state:"En proceso",notes:"Se confirmó qué carpeta requiere acceso. Pendiente validar la autorización con la persona responsable."},
-  {id:103,title:"Plantilla de Excel con fórmulas dañadas",category:"Office",priority:"Baja",state:"Resuelta",notes:"Se corrigieron las referencias y se probaron con valores de ejemplo."},
-  {id:102,title:"Buzón compartido no aparece en Outlook",category:"Outlook",priority:"Alta",state:"Nueva",notes:"Pendiente verificar si el acceso al buzón ya fue concedido."},
-  {id:101,title:"Micrófono sin audio en reuniones",category:"Teams",priority:"Baja",state:"Resuelta",notes:"Se seleccionó el dispositivo correcto y se confirmó el audio en una llamada de prueba."}
+// Técnicos ficticios de la demo
+const technicians = [
+  {name:"Lucía Méndez", level:"L1"},
+  {name:"Diego Romero", level:"L1"},
+  {name:"Marta Ibáñez", level:"L2"},
+  {name:"Pablo Herrera", level:"L2"}
 ];
+const technicianNames = technicians.map(person => person.name);
+const seed = [
+  {id:106,owner:"Marta Ibáñez",title:"Outlook no sincroniza tras migración",category:"Outlook",priority:"Alta",state:"En proceso",notes:"El buzón responde desde la web. Falta verificar el perfil local de Outlook y comparar la sincronización de carpetas."},
+  {id:105,owner:"Lucía Méndez",title:"Error al iniciar sesión en Teams",category:"Teams",priority:"Media",state:"Nueva",notes:"El mensaje de error aparece en el equipo de escritorio. Pendiente probar el acceso desde la web."},
+  {id:104,owner:"Diego Romero",title:"Permisos para una carpeta de SharePoint",category:"Accesos",priority:"Media",state:"En proceso",notes:"Se confirmó qué carpeta requiere acceso. Pendiente validar la autorización con la persona responsable."},
+  {id:103,owner:"Lucía Méndez",title:"Plantilla de Excel con fórmulas dañadas",category:"Office",priority:"Baja",state:"Resuelta",notes:"Se corrigieron las referencias y se probaron con valores de ejemplo."},
+  {id:102,owner:"",title:"Buzón compartido no aparece en Outlook",category:"Outlook",priority:"Alta",state:"Nueva",notes:"Pendiente verificar si el acceso al buzón ya fue concedido."},
+  {id:101,owner:"Diego Romero",title:"Micrófono sin audio en reuniones",category:"Teams",priority:"Baja",state:"Resuelta",notes:"Se seleccionó el dispositivo correcto y se confirmó el audio en una llamada de prueba."}
+];
+const seedOwners = Object.fromEntries(seed.map(ticket => [ticket.id, ticket.owner]));
 const initialActivity = [
   {title:"Se resolvió la incidencia #103",detail:"Plantilla de Excel con fórmulas dañadas"},
   {title:"Se inició el diagnóstico de #106",detail:"Outlook no sincroniza tras migración"}
@@ -31,12 +40,12 @@ function load() {
 let data = load();
 
 const sampleCases = {
-  106: {owner:"Soporte L2", created:-190, due:-20, reportedAt:"09:12", checkedAt:"09:45", report:"Tras la migración, el buzón abre en la web. Outlook de escritorio no recibe mensajes nuevos."},
-  105: {owner:"Soporte L1", created:-150, due:240, reportedAt:"10:22", checkedAt:"10:30", report:"Teams solicita iniciar sesión en medio de las reuniones."},
-  104: {owner:"Soporte L1", created:-1300, due:1500, reportedAt:"08:20", checkedAt:"08:45", report:"Dos personas del equipo no pueden abrir la carpeta compartida."},
-  103: {owner:"Soporte L1", created:-1500, resolved:-1320, reportedAt:"08:05", checkedAt:"08:30", report:"El total semanal mostraba un error al añadir nuevas filas."},
-  102: {owner:"Soporte L2", created:-60, due:35},
-  101: {owner:"Soporte L1", created:-2900, resolved:-2800}
+  106: {created:-190, due:-20, reportedAt:"09:12", checkedAt:"09:45", report:"Tras la migración, el buzón abre en la web. Outlook de escritorio no recibe mensajes nuevos."},
+  105: {created:-150, due:240, reportedAt:"10:22", checkedAt:"10:30", report:"Teams solicita iniciar sesión en medio de las reuniones."},
+  104: {created:-1300, due:1500, reportedAt:"08:20", checkedAt:"08:45", report:"Dos personas del equipo no pueden abrir la carpeta compartida."},
+  103: {created:-1500, resolved:-1320, reportedAt:"08:05", checkedAt:"08:30", report:"El total semanal mostraba un error al añadir nuevas filas."},
+  102: {created:-60, due:35},
+  101: {created:-2900, resolved:-2800}
 };
 const labels = {"Nueva":"Nueva", "En proceso":"En diagnóstico", "Resuelta":"Resuelta"};
 const stateTime = new Intl.DateTimeFormat("es", {hour:"2-digit", minute:"2-digit"});
@@ -64,6 +73,40 @@ function dueInfo(ticket) {
   return {text:day + ", " + stateTime.format(at), urgency:"ok"};
 }
 
+function ownerOf(ticket) {
+  const owner = ticket.owner ?? seedOwners[ticket.id] ?? "";
+  return technicianNames.includes(owner) ? owner : "";
+}
+
+function initials(name) {
+  return name.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase();
+}
+
+function appendOwner(parent, owner) {
+  const node = append(parent, "span", undefined, "mc-owner");
+  if (!owner) node.classList.add("is-none");
+  append(node, "span", owner ? initials(owner) : "?", "mc-avatar").setAttribute("aria-hidden", "true");
+  append(node, "span", owner || "Sin asignar");
+  return node;
+}
+
+function fillOwnerOptions(select) {
+  for (const person of technicians) {
+    const option = append(select, "option", person.name + " (" + person.level + ")");
+    option.value = person.name;
+  }
+}
+
+function assignTicket(ticket, owner) {
+  ticket.owner = owner;
+  if (!Array.isArray(ticket.history)) ticket.history = [];
+  ticket.history.push({label:owner ? "Asignada a " + owner : "Asignación retirada", text:"", time:stateTime.format(new Date())});
+  recordActivity(owner ? "La incidencia #" + ticket.id + " se asignó a " + owner : "La incidencia #" + ticket.id + " quedó sin asignar", ticket);
+  save(owner ? "Asignada a " + owner + "." : "La incidencia quedó sin asignar.");
+  render();
+  $("owner-select")?.focus();
+}
+
 function timesOf(ticket) {
   const sample = sampleCases[ticket.id] ?? {};
   const created = ticket.createdAt ?? (sample.created === undefined ? null : loadedAt + sample.created * 60000);
@@ -83,6 +126,7 @@ function renderBars(list, rows, detail) {
     const track = append(item, "span", undefined, "mc-bar-track");
     const bar = append(track, "span", undefined, "mc-bar");
     bar.style.width = (row.value / max * 100) + "%";
+    if (!row.value) bar.style.minWidth = "0";
     append(item, "b", String(row.value), "mc-bar-value");
     if (row.note) append(item, "span", row.note, "mc-tip").setAttribute("aria-hidden", "true");
   }
@@ -114,9 +158,9 @@ function renderPanel() {
     append(tile, "dd", note, "mc-kpi-note");
   }
 
-  const owners = new Map();
+  const owners = new Map(technicianNames.map(name => [name, {value:0, overdue:0, high:0}]));
   for (const ticket of open) {
-    const owner = sampleCases[ticket.id]?.owner ?? "Por asignar";
+    const owner = ownerOf(ticket) || "Sin asignar";
     const entry = owners.get(owner) ?? {value:0, overdue:0, high:0};
     entry.value++;
     if (dueInfo(ticket)?.urgency === "overdue") entry.overdue++;
@@ -163,14 +207,14 @@ let feedback = "";
 let mobileDetail = false;
 let justResolved = null;
 const isMobile = () => window.matchMedia("(max-width: 575px)").matches;
-const filterLabels = {"status-filter":"Estado", "priority-filter":"Prioridad"};
+const filterLabels = {"status-filter":"Estado", "priority-filter":"Prioridad", "owner-filter":"Responsable"};
 
 function hasFilters() {
-  return Boolean($("query").value.trim() || $("status-filter").value || $("priority-filter").value);
+  return Boolean($("query").value.trim() || $("status-filter").value || $("priority-filter").value || $("owner-filter").value);
 }
 
 function clearFilters() {
-  $("query").value = $("status-filter").value = $("priority-filter").value = "";
+  $("query").value = $("status-filter").value = $("priority-filter").value = $("owner-filter").value = "";
   render();
   $("query").focus();
 }
@@ -186,7 +230,7 @@ function renderFilterChips() {
   const chips = $("active-filters");
   chips.replaceChildren();
   let count = 0;
-  for (const id of ["status-filter", "priority-filter"]) {
+  for (const id of ["status-filter", "priority-filter", "owner-filter"]) {
     const select = $(id);
     if (!select.value) continue;
     count++;
@@ -235,9 +279,11 @@ function render(detailUnchanged = false) {
   const query = $("query").value.trim().toLocaleLowerCase("es");
   const status = $("status-filter").value;
   const priority = $("priority-filter").value;
+  const ownerFilter = $("owner-filter").value;
   const visible = (view === "closed" ? closed : open).filter(ticket =>
     (!query || (ticket.title + " #" + ticket.id).toLocaleLowerCase("es").includes(query)) &&
-    (!status || status === ticket.state) && (!priority || priority === ticket.priority)
+    (!status || status === ticket.state) && (!priority || priority === ticket.priority) &&
+    (!ownerFilter || (ownerFilter === "none" ? !ownerOf(ticket) : ownerFilter === ownerOf(ticket)))
   );
   const item = visible.find(ticket => ticket.id === selected) ?? visible[0];
   const sameTicket = selected === item?.id;
@@ -275,6 +321,7 @@ function render(detailUnchanged = false) {
     append(button, "span", ticket.title, "mc-ticket-title");
     const foot = append(button, "span", undefined, "mc-ticket-foot");
     append(foot, "span", labels[ticket.state]);
+    appendOwner(foot, ownerOf(ticket));
     const due = dueInfo(ticket);
     if (due) appendDue(foot, "span", due);
     if (due) button.dataset.urgency = due.urgency;
@@ -334,8 +381,22 @@ function renderDetail(ticket) {
   heading.tabIndex = -1;
   if (feedback) append(page, "p", feedback, "mc-feedback");
   const properties = append(page, "dl", undefined, "mc-properties");
+  const ownerGroup = append(properties, "div");
+  const ownerLabel = append(ownerGroup, "dt");
+  if (ticket.state === "Resuelta") {
+    ownerLabel.textContent = "Responsable";
+    appendOwner(append(ownerGroup, "dd"), ownerOf(ticket));
+  } else {
+    const label = append(ownerLabel, "label", "Responsable");
+    label.htmlFor = "owner-select";
+    const ownerSelect = append(append(ownerGroup, "dd"), "select", undefined, "mc-owner-select");
+    ownerSelect.id = "owner-select";
+    append(ownerSelect, "option", "Sin asignar").value = "";
+    fillOwnerOptions(ownerSelect);
+    ownerSelect.value = ownerOf(ticket);
+    ownerSelect.addEventListener("change", () => assignTicket(ticket, ownerSelect.value));
+  }
   for (const [label, value] of [
-    ["Responsable", sample.owner ?? "Por asignar"],
     ["Prioridad", ticket.priority],
     ["Plazo de atención", ticket.state === "Resuelta" ? "Cerrado" : dueInfo(ticket) ?? "Sin programar"]
   ]) {
@@ -411,7 +472,7 @@ function reveal(ticket) {
   selected = ticket.id;
   mobileDetail = true;
   view = ticket.state === "Resuelta" ? "closed" : "open";
-  $("query").value = $("status-filter").value = $("priority-filter").value = "";
+  $("query").value = $("status-filter").value = $("priority-filter").value = $("owner-filter").value = "";
   render();
   $("ticket-heading")?.focus();
 }
@@ -448,6 +509,9 @@ $("status-filter").addEventListener("change", () => {
   render(true);
 });
 $("priority-filter").addEventListener("change", () => render(true));
+$("owner-filter").addEventListener("change", () => render(true));
+fillOwnerOptions($("owner-filter"));
+fillOwnerOptions($("owner"));
 
 $("new-ticket").addEventListener("click", () => {
   $("new-form").reset();
@@ -469,11 +533,11 @@ $("new-form").addEventListener("submit", event => {
   }
   const ticket = {
     id: data.tickets.reduce((max, entry) => Math.max(max, entry.id), 100) + 1,
-    title, category:$("category").value, priority:$("priority").value,
+    title, category:$("category").value, priority:$("priority").value, owner:$("owner").value,
     state:"Nueva", report:$("report").value.trim(), notes:"", history:[], createdAt:Date.now()
   };
   data.tickets.unshift(ticket);
-  recordActivity("Se creó la incidencia #" + ticket.id, ticket);
+  recordActivity("Se creó la incidencia #" + ticket.id + (ticket.owner ? " y se asignó a " + ticket.owner : ""), ticket);
   $("new-dialog").close();
   save("Incidencia creada.");
   reveal(ticket);
